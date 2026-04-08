@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environments
+tf-env/
+.venv/
+venv/
+env/
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Training / model artifacts
+*.pth
+*.pt
+*.ckpt
+loss.pdf
+
+# Downloaded model files
+gpt2/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
