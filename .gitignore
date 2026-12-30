@@ -25,3 +25,7 @@ gpt2/
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+# Reasoning model downloads and run output
+reasoning_model/qwen3/
+reasoning_model/math*.json*
+reasoning_model/train_rlvr_grpo_metrics_*.csv
