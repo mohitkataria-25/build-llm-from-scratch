@@ -2,7 +2,7 @@
 
 How do you get a small language model to reason better, and how do you know that it did? This folder works through both questions on Qwen3-0.6B: a grader for maths answers, ways to improve answers at inference time, and reinforcement learning with GRPO.
 
-**Status:** in progress. The grader and evaluation work and have a full result below. The GRPO training loop runs, but only for 20 steps so far, and it has not been shown to improve the model.
+**Status:** in progress. The grader and evaluation work and have a full result below. The GRPO training loop runs, but only in short runs of under 30 steps so far, and it has not been shown to improve the model.
 
 ## What is here
 
@@ -26,16 +26,16 @@ This is the published Qwen3-0.6B reasoning model, **not a model I trained**. It 
 
 The model stopped short of a boxed answer on 176 problems. For those the grader falls back to the last number in the text, which matched 9 times, so the second row is the stricter figure. The grade for every problem is in [`results/math500_qwen3_0.6b_reasoning.csv`](results/math500_qwen3_0.6b_reasoning.csv).
 
-## Result: first GRPO runs
+## Result: latest GRPO run
 
 Starting from the Qwen3-0.6B base model, with 2 sampled answers per step and up to 256 tokens each ([log](results/grpo_20_steps_2026-12-30.csv)):
 
 - Only 2 of 20 steps produced any reward. In the other 18 both answers scored zero, so the policy loss was zero and there was nothing to learn from.
 - Both answers hit the 256-token limit in 10 of the 20 steps.
 
-These runs were made before the fixes listed below. They used MATH-500 problems, which are the test set, so checkpoints from them must not be scored on MATH-500. Training now uses the separate 12,000-problem training set. The next run needs more samples per step and a longer token limit.
+This run was made before the fixes listed below. It used MATH-500 problems, which are the test set, so its checkpoints must not be scored on MATH-500. Training now uses the separate 12,000-problem training set. The next run needs more samples per step and a longer token limit.
 
-## Fixed since those runs
+## Fixed since that run
 
 - The KL term compared the model with a fresh copy of itself at every step, so its value was always zero. It now uses one frozen copy of the starting model.
 - The token limit passed to training was ignored, and log rows were written without separators. The log here has been split back into columns; its values are unchanged.
