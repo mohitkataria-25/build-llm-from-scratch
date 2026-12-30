@@ -59,12 +59,12 @@ The default model is substantial for a local demonstration. A smaller configurat
 
 A source review identified the following work before this snapshot should be presented as a reproducible training result:
 
-- **Numerical components:** verify normalization over the embedding dimension and the GELU expression against PyTorch reference behavior. The current normalization uses `dim=1`, and the GELU expression requires correction.
+- **Numerical components:** `LayerNorm`, `GELU` and the causal attention mask have been corrected. `python -m pytest tests` checks the first two against PyTorch and confirms that a token's output does not depend on later tokens.
 - **Pretrained compatibility:** reconcile the model’s `trfblock` attribute with the loader’s `trf_blocks` references; verify parameter keys, normalization assignments and tensor shapes.
 - **Generation and evaluation:** correct tensor-to-list conversion in pretrained generation, review device placement, and fix the Ollama process check and numeric score parsing before reporting judge averages.
 - **Training records:** validate evaluation scheduling and sample generation, then record the environment, complete configuration, dataset identity, loss traces and generated samples for a fresh run.
 
-These notes describe source-level findings, not completed runtime tests.
+Apart from the numerical components, these notes describe source-level findings, not completed runtime tests.
 
 ## Results and experimental evidence
 
@@ -80,7 +80,7 @@ My contribution is the hands-on implementation and organization of this study re
 
 ## Next steps
 
-1. Correct and validate numerical components, checkpoint assignment and evaluation utilities.
+1. Correct and validate checkpoint assignment and evaluation utilities.
 2. Add a minimal dependency specification and a documented small-model reproduction.
 3. Publish a baseline run with loss traces, fixed-prompt samples and compute details.
 4. Add controlled sampling comparisons and document failures alongside results.
