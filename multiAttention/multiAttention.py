@@ -46,7 +46,7 @@ class MultiHeadAttention(nn.Module):
 
         #create masked tensor and use it to apply to the attention score 
         mask_bool = self.mask.bool()[:num_tokens, :num_tokens]
-        attn_scores.masked_fill(mask_bool, -torch.inf)
+        attn_scores = attn_scores.masked_fill(mask_bool, -torch.inf)
 
         #normalize attention scores and calculate attention weigts 
         attn_weights = torch.softmax(attn_scores / keys.shape[-1] ** 0.5, dim=-1)
