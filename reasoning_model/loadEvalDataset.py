@@ -80,7 +80,8 @@ def load_math_train(local_path="math_train.json", save_copy=True):
 
     return data
 
-from pprint import pprint
-math_train = load_math_train()
-pprint(math_train[6])
 
+if __name__ == "__main__":
+    from pprint import pprint
+
+    pprint(load_math_train()[6])

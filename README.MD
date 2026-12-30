@@ -18,6 +18,7 @@ This repository documents my work at the model implementation level: how tokens 
 | Checkpoints | `train/gpt_download.py` | GPT-2 checkpoint download/loading utilities. |
 | Fine-tuning | `tuning/gpt_class_finetuning.py`, `tuning/gpt_instruction_finetuning.py` | Classification and instruction-tuning workflows. |
 | Evaluation | `tuning/ollama_evaluate.py` | An experimental local Ollama judge workflow for generated instruction responses. |
+| Reasoning | [`reasoning_model/`](reasoning_model/) | Work in progress on Qwen3-0.6B: a maths answer grader, MATH-500 evaluation, self-consistency, self-refinement and GRPO training. |
 
 ## Architecture
 
@@ -68,7 +69,7 @@ Apart from the numerical components, these notes describe source-level findings,
 
 ## Results and experimental evidence
 
-No numerical benchmark, validated loss curve or reproducible model-quality comparison is published in this repository yet. The presence of training/evaluation code is separate from evidence of a successful run.
+For the GPT model, no numerical benchmark, validated loss curve or reproducible model-quality comparison is published in this repository yet. The [reasoning model folder](reasoning_model/) has a MATH-500 baseline for a pretrained model. The presence of training/evaluation code is separate from evidence of a successful run.
 
 The next experiment should establish a small, numerically checked CPU baseline. Record the commit, environment, seed, model configuration, data split, training/validation losses, elapsed time and fixed-prompt generations. After that, compare greedy decoding with temperature/top-k sampling while holding the checkpoint, prompts and generation budget fixed.
 
@@ -84,6 +85,6 @@ My contribution is the hands-on implementation and organization of this study re
 2. Add a minimal dependency specification and a documented small-model reproduction.
 3. Publish a baseline run with loss traces, fixed-prompt samples and compute details.
 4. Add controlled sampling comparisons and document failures alongside results.
-5. Extend into reasoning-model experiments once the baseline is reproducible.
+5. Continue the [reasoning-model experiments](reasoning_model/): longer GRPO runs, compared with the baseline on MATH-500.
 
 [Mohit Kataria on LinkedIn](https://www.linkedin.com/in/mohit-k-5241bb99/)

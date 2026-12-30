@@ -192,11 +192,11 @@ def split_into_parts(text):
         return []
 
     if text[0] in "[(" and text[-1] in ")]" and "," in text[1:-1]:
-        if text[0] == "(" and text[-1] == "]":
-            return []
-        if text[0] == "[" and text[-1] == ")":
-            return []
-        return [item.strip() for item in text[1:-1].split(",")]
+        items = [item.strip() for item in text[1:-1].split(",")]
+        if (text[0] == "(") != (text[-1] == ")"):
+            # Half-open interval: which end is closed is part of the answer
+            return [text[0], *items, text[-1]]
+        return items
 
     return [text]
 

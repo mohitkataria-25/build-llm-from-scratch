@@ -6,10 +6,10 @@ def render_prompt(prompt):
         f"Question:\n{prompt}\n\nAnswer:"
     )
 
-def render_prompt_with_think_tokens(prompt, ):
+def render_prompt_with_think_tokens(prompt):
     return (
         "you are a helpful math assistant.\n"
-        "When solving the promblem, first write your resoninig inside <think> and <think/> tage.\n"
+        "When solving the problem, first write your reasoning inside <think> and </think> tags.\n"
         "Then write the final result on a new line in the exact format:\n"
         "\\boxed{ANSWER}\n\n"
         f"Question:\n{prompt}\n\nAnswer:"

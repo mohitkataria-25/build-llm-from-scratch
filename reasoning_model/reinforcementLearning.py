@@ -1,8 +1,7 @@
 from reasoning_from_scratch.qwen3 import KVCache
 from reasoning_from_scratch.ch04 import top_p_filter
-from infrenceTimeScaling import extract_final_candidate
-from evaluate import grade_answer
-from loadEvalDataset import load_math_train, load_math500_test
+from answerEvaluator import extract_final_candidate, grade_answer
+from loadEvalDataset import load_math_train
 from checkCompute import get_device
 from prompting import render_prompt, render_prompt_with_think_tokens
 from loadModel import load_model_and_tokenizer
@@ -10,7 +9,6 @@ from pathlib import Path
 
 import torch
 import time
-import requests
 import copy
 
 @torch.no_grad()
@@ -89,7 +87,7 @@ def reward_format(token_ids, prompt_len, start_think_id = 151667, end_think_id=1
 
 def advantage_rlvr(rollout_rewards, device):
     rewards = torch.tensor(rollout_rewards, device=device)
-    advantages = rewards - rewards.mean() / rewards.std() + 1e-4
+    advantages = (rewards - rewards.mean()) / (rewards.std() + 1e-4)
 
     print ("REWARDS:", rewards)
     print("ADVANTAGES:", advantages)
@@ -139,7 +137,7 @@ def sequence_log_probs_and_entropy(model, tokeni_ids, prompt_len):
     all_answer_logprobs = logprobs[:-1][prompt_len-1:]
 
     if all_answer_logprobs.numel() == 0:
-        entropy_all_steps = logprob_all_steps.new_tensor(0,0)
+        entropy_all_steps = logprob_all_steps.new_tensor(0.0)
     else:
         all_answer_probs = torch.exp(all_answer_logprobs)
         plogp = all_answer_probs * all_answer_logprobs
@@ -251,9 +249,7 @@ def compute_grpo_kl_coeff(
             "reward":total_reward,
             "gen_len":token_ids.numel() - prompt_len
         })
-        
-        if was_training:
-            model.train()
+
         if kl_coeff:
             with torch.no_grad():
                 ref_logp = sequence_logprobs(
@@ -263,6 +259,10 @@ def compute_grpo_kl_coeff(
             ref_logp = None
 
         roll_ref_logps.append(ref_logp)
+
+    if was_training:
+        model.train()
+
     rewards = torch.tensor(roll_reward, device=device)
     advantages = (rewards-rewards.mean()) / (rewards.std() + 1e-4)
 
@@ -275,7 +275,7 @@ def compute_grpo_kl_coeff(
     if kl_coeff:
         kl_loss = kl_coeff * torch.mean(logps - ref_logps)
     else:
-        kl_coeff = torch.tensor(0.0, device=logps.device)
+        kl_loss = torch.tensor(0.0, device=logps.device)
 
     loss = kl_loss + pg_loss
 
@@ -313,6 +313,17 @@ def train_rlvr_loop(
     model.train()
     current_step=0
 
+    # Frozen copy of the starting model. Copy it once: a fresh copy every step
+    # would equal the current model, so the KL term would always be zero.
+    # kl_coeff = 0.0 turns the KL term off.
+    if kl_coeff:
+        ref_model = copy.deepcopy(model).to(device)
+        ref_model.eval()
+        for p in ref_model.parameters():
+            p.requires_grad = False
+    else:
+        ref_model = None
+
     if csv_log_path is None:
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         csv_log_path = f"train_rlvr_grpo_metrics_{timestamp}.csv"
@@ -326,14 +337,6 @@ def train_rlvr_loop(
 
             current_step = current_step + 1
             example = math_data[step % len(math_data)]
-            #kl_coeff = 0.0 - use this to decativate kl_coeff 
-            if kl_coeff:
-                ref_model = copy.deepcopy(model).to(device)
-                ref_model.eval()
-                for p in ref_model.parameters():
-                    p.requires_grad = False
-            else:
-                ref_model = None
             #grpo_results = compute_grpo_loss(
             grpo_results = compute_grpo_kl_coeff(
                 model=model,
@@ -344,7 +347,8 @@ def train_rlvr_loop(
                 num_rollouts=num_rollouts,
                 temperature=temperature,
                 top_p=top_p,
-                kl_coeff=kl_coeff
+                kl_coeff=kl_coeff,
+                max_new_tokens=max_new_tokens
             )
 
             grpo_results["loss_tensor"].backward()
@@ -353,7 +357,7 @@ def train_rlvr_loop(
 
             optimizer.step()
 
-            reward_avg = torch.tensor(grpo_results["rewards"]).mean().item()
+            reward_avg = grpo_results["rewards"].mean().item()
 
             step_tokens = sum(
                 sample["gen_len"] for sample in grpo_results["samples"]
@@ -371,11 +375,11 @@ def train_rlvr_loop(
             print(
                 f"[Step {current_step}/{steps}] "
                 f"loss={grpo_results['loss']:.4f} "
-                f"reward_avg={reward_avg}:.3f"
-                f"avg_resp_len={avg_response_len}:.1f"
+                f"reward_avg={reward_avg:.3f} "
+                f"avg_resp_len={avg_response_len:.1f}"
             )
 
-            if checkpoint_every and step % checkpoint_every ==0:
+            if checkpoint_every and current_step % checkpoint_every == 0:
                 ckpt_path = save_checkpoint(
                     model=model,
                     checkpoint_dir=check_point_dir,
@@ -407,13 +411,13 @@ def save_checkpoint(model, checkpoint_dir, step, suffix=""):
 
 def append_csv_metrics(csv_log_path, step_idx, total_steps, loss, reward_avg, avg_response_len):
     if not csv_log_path.exists():
-        csv_log_path.write_text("step, total_steps, loss, reward_avg, avg_response_len\n",
+        csv_log_path.write_text("step,total_steps,loss,reward_avg,avg_response_len\n",
         encoding="utf-8"
         )
     with csv_log_path.open("a", encoding="utf-8") as f:
         f.write(
-            f"{step_idx}, {total_steps}, {loss:.6f}, {reward_avg}"
-            f"{avg_response_len}"
+            f"{step_idx},{total_steps},{loss:.6f},{reward_avg},"
+            f"{avg_response_len}\n"
         )
 
 
@@ -423,15 +427,9 @@ def append_csv_metrics(csv_log_path, step_idx, total_steps, loss, reward_avg, av
 if __name__ == "__main__":
     torch.manual_seed(0)
 
-    raw_prompt = (
-        "Half the value of $3x-9$ is $x+37$. "
-        "What is the value of $x$?"
-    )
-    prompt = render_prompt(raw_prompt)
-
     device = get_device()
     model, tokenizer = load_model_and_tokenizer(which_model="base", device=device, use_compile=False)
-    math_train = load_math500_test()
+    math_train = load_math_train()  # never MATH-500: that is the test set
     train_rlvr_loop(
             model=model,
             tokenizer=tokenizer,
@@ -439,10 +437,9 @@ if __name__ == "__main__":
             device=device,
             steps=20,
             num_rollouts=2,
-            max_new_tokens=64,
+            max_new_tokens=256,
             temperature=0.8,
             top_p=0.9,
             checkpoint_every=5,
             check_point_dir="."
         )
-

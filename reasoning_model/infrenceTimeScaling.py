@@ -166,7 +166,7 @@ def self_coinsistency_vote(
 
     for i in range(num_samples):
 
-        if seed is None:
+        if seed is not None:
             torch.manual_seed(seed + i + 1)
 
         answer = generate_text_stream_flex(
@@ -187,25 +187,25 @@ def self_coinsistency_vote(
         if show_progress:
             print(f"[sample {i + 1}/{num_samples}] -> {short!r}")
 
-        counts = Counter(short_answer)
-        groups = {s:[] for s in counts}
+    counts = Counter(short_answer)
+    groups = {s:[] for s in counts}
 
-        for idx, s in enumerate(short_answer):
-            groups[s].append(idx)
+    for idx, s in enumerate(short_answer):
+        groups[s].append(idx)
 
-        mc = counts.most_common()
-        if not mc:
-            majority_winners, final_answer = [], None
-        else:
-            top_freq = mc[0][1]
-            majority_winners = [s for s, f in mc if f == top_freq]
-            final_answer = mc[0][0] if len(majority_winners) == 1 else None
+    mc = counts.most_common()
+    if not mc:
+        majority_winners, final_answer = [], None
+    else:
+        top_freq = mc[0][1]
+        majority_winners = [s for s, f in mc if f == top_freq]
+        final_answer = mc[0][0] if len(majority_winners) == 1 else None
 
-            return {
-                "full_answers":full_answer,
-                "short_answers":short_answer,
-                "counts": dict(counts),
-                "groups": groups,
-                "majority_winnners":majority_winners,
-                "final_answer": final_answer
-            }
+    return {
+        "full_answers":full_answer,
+        "short_answers":short_answer,
+        "counts": dict(counts),
+        "groups": groups,
+        "majority_winners":majority_winners,
+        "final_answer": final_answer
+    }

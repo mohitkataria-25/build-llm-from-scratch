@@ -19,11 +19,11 @@ def hueristic_scoring(
     if cand:
         score += boxed_bonus
     else:
-        cand = extract_final_candidate(text=answer, fallback="numbers_only")
+        cand = extract_final_candidate(text=answer, fallback="number_only")
         if cand:
             score += extract_bonus
         else:
-            cand = extract_final_candidate(text=answer, fallback="number_fulltext")
+            cand = extract_final_candidate(text=answer, fallback="number_then_full")
             if cand:
                 score += fulltext_bonus
 
@@ -39,7 +39,7 @@ def calculate_next_token_probs(model, tokenizer, prompt, device, show = True):
     t_idx = torch.arange(0, token_ids.shape[0] - 1, device=device)
     next_ids = token_ids[1:]
     next_token_probas = all_probs[t_idx, next_ids]
-    prod_all_token_probas = torch.prod[next_token_probas]
+    prod_all_token_probas = torch.prod(next_token_probas)
     if show:
         print("Next-token probabilities:", next_token_probas)
         print("Joint Probability:", prod_all_token_probas)
@@ -66,7 +66,8 @@ def calculate_next_token_logprob(model, tokenizer, device, prompt, show=True):
 def avg_logprob_answer(model, tokenizer, prompt, answer, device = 'cpu'):
 
     prompt_ids = tokenizer.encode(prompt)
-    answer_ids = tokenizer.encode(answer)
+    # The answer continues the prompt, so it must not get its own chat turn
+    answer_ids = tokenizer.encode(answer, chat_wrapped=False)
     full_ids = torch.tensor(prompt_ids + answer_ids, device=device)
 
     logits = model(full_ids.unsqueeze(0)).squeeze(0)
@@ -226,5 +227,3 @@ def self_refinement_loop(
         "final_score": current_score,
         "steps": steps,
     }
-
-
