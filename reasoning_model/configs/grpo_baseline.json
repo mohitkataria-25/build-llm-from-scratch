@@ -1,0 +1,12 @@
+{
+  "seed": 0,
+  "which_model": "base",
+  "steps": 20,
+  "num_rollouts": 2,
+  "max_new_tokens": 256,
+  "temperature": 0.8,
+  "top_p": 0.9,
+  "lr": 1e-05,
+  "kl_coeff": 0.02,
+  "checkpoint_every": 5
+}

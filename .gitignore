@@ -29,3 +29,4 @@ gpt2/
 reasoning_model/qwen3/
 reasoning_model/math*.json*
 reasoning_model/train_rlvr_grpo_metrics_*.csv
+reasoning_model/train_rlvr_grpo_metrics_*.config.json

@@ -1,6 +1,7 @@
 """Checks that need no model download: a tiny random Qwen3 stands in for the real one."""
 import csv
 import itertools
+import json
 import sys
 from pathlib import Path
 
@@ -105,3 +106,18 @@ def test_log_and_token_limit(tiny, tmp_path, monkeypatch):
     _, rows = train(tiny, tmp_path, monkeypatch)
     assert [r["step"] for r in rows] == ["1", "2", "3"]
     assert all(float(r["reward_avg"]) == 0.5 and float(r["avg_response_len"]) == 5 for r in rows)
+
+
+def test_run_saves_its_settings(tiny, tmp_path, monkeypatch):
+    train(tiny, tmp_path, monkeypatch, kl_coeff=0.0)
+    saved = json.loads((tmp_path / "log.config.json").read_text())
+    assert (saved["steps"], saved["max_new_tokens"], saved["kl_coeff"]) == (3, 5, 0.0)
+
+
+def test_published_configs_load(tmp_path):
+    configs = sorted((Path(rl.__file__).parent / "configs").glob("*.json"))
+    assert configs and all(rl.load_config(c)["num_rollouts"] >= 2 for c in configs)
+    bad = tmp_path / "bad.json"
+    bad.write_text('{"steps": 1}')
+    with pytest.raises(ValueError):
+        rl.load_config(bad)

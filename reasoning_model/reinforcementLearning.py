@@ -7,6 +7,8 @@ from prompting import render_prompt, render_prompt_with_think_tokens
 from loadModel import load_model_and_tokenizer
 from pathlib import Path
 
+import argparse
+import json
 import torch
 import time
 import copy
@@ -305,6 +307,7 @@ def train_rlvr_loop(
         check_point_dir=".",
         csv_log_path=None,
         max_new_tokens=256,
+        run_config=None,
 ):
     if steps is None:
         steps = len(math_data)
@@ -328,6 +331,14 @@ def train_rlvr_loop(
         timestamp = time.strftime("%Y%m%d_%H%M%S")
         csv_log_path = f"train_rlvr_grpo_metrics_{timestamp}.csv"
     csv_log_path = Path(csv_log_path)
+
+    # Save the settings beside the log, so every run can be repeated.
+    csv_log_path.with_suffix(".config.json").write_text(json.dumps({
+        **(run_config or {}),
+        "steps": steps, "num_rollouts": num_rollouts, "max_new_tokens": max_new_tokens,
+        "temperature": temperature, "top_p": top_p, "lr": lr, "kl_coeff": kl_coeff,
+        "device": str(device), "torch_version": torch.__version__,
+    }, indent=2) + "\n", encoding="utf-8")
 
     try:
 
@@ -421,25 +432,34 @@ def append_csv_metrics(csv_log_path, step_idx, total_steps, loss, reward_avg, av
         )
 
 
- 
-    
+def load_config(path):
+    """Read a run configuration and reject settings the loop does not know."""
+    config = json.loads(Path(path).read_text(encoding="utf-8"))
+    required = {"seed", "which_model", "steps", "num_rollouts", "max_new_tokens",
+                "temperature", "top_p", "lr", "kl_coeff", "checkpoint_every"}
+    if set(config) != required:
+        raise ValueError(f"{path}: missing {sorted(required - set(config))}, unknown {sorted(set(config) - required)}")
+    return config
+
 
 if __name__ == "__main__":
-    torch.manual_seed(0)
+    parser = argparse.ArgumentParser(description="Train with GRPO from a saved configuration.")
+    parser.add_argument("--config", default=Path(__file__).parent / "configs" / "grpo_baseline.json")
+    args = parser.parse_args()
+    config = load_config(args.config)
+
+    torch.manual_seed(config["seed"])
 
     device = get_device()
-    model, tokenizer = load_model_and_tokenizer(which_model="base", device=device, use_compile=False)
+    model, tokenizer = load_model_and_tokenizer(which_model=config["which_model"], device=device, use_compile=False)
     math_train = load_math_train()  # never MATH-500: that is the test set
+    loop_settings = {k: v for k, v in config.items() if k not in ("seed", "which_model")}
     train_rlvr_loop(
             model=model,
             tokenizer=tokenizer,
             math_data=math_train,
             device=device,
-            steps=20,
-            num_rollouts=2,
-            max_new_tokens=256,
-            temperature=0.8,
-            top_p=0.9,
-            checkpoint_every=5,
-            check_point_dir="."
+            check_point_dir=".",
+            run_config={"seed": config["seed"], "which_model": config["which_model"], "data": "MATH train (12,000 problems)"},
+            **loop_settings
         )

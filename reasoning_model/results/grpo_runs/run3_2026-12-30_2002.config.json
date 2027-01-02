@@ -1,0 +1,17 @@
+{
+  "seed": 0,
+  "which_model": "base",
+  "data": "MATH-500 (the test set, so do not score these checkpoints on it)",
+  "prompt": "render_prompt_with_think_tokens",
+  "reward": "1 for a correct answer, plus 1 for a <think>...</think> block",
+  "steps": 20,
+  "num_rollouts": 2,
+  "max_new_tokens": 256,
+  "max_new_tokens_requested": 64,
+  "temperature": 0.8,
+  "top_p": 0.9,
+  "lr": 1e-05,
+  "kl_coeff": 0.02,
+  "kl_note": "The KL term was always zero because of a bug that is now fixed.",
+  "checkpoint_every": 5
+}

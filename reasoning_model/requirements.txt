@@ -4,3 +4,4 @@ tokenizers
 sympy
 requests
 pytest
+matplotlib
